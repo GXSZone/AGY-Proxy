@@ -336,8 +336,13 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 	waitFileJSON(t, readyFile, 5*time.Second)
 
 	if err := DeleteProfile(context.Background(), cfgDir, "work-acct"); !errors.Is(err, ErrProfileActive) {
+		diagTargets, diagErr := detector.DetectAll(context.Background(), activeCfg, detector.DetectOptions{})
+		psComm, _ := exec.Command("ps", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,comm=").CombinedOutput()
+		psArgs, _ := exec.Command("ps", "-p", strconv.Itoa(lr.PID), "-o", "pid=,args=").CombinedOutput()
+		psEww, _ := exec.Command("ps", "eww", "-p", strconv.Itoa(lr.PID), "-o", "command=").CombinedOutput()
 		killPID(lr.PID)
-		t.Fatalf("expected ErrProfileActive while running, got %v", err)
+		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d alive=%v cfgExe=%q diagErr=%v targets=%+v psComm=%q psArgs=%q psEww=%q)",
+			err, lr.PID, isPIDAlive(lr.PID), deskExe, diagErr, diagTargets, string(psComm), string(psArgs), string(psEww))
 	}
 	killPID(lr.PID)
 	// 等待进程在 Windows 进程表中彻底退出
