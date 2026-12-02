@@ -19,7 +19,7 @@ func readProcessEnvReadOnly(pid int) (map[string]string, bool) {
 
 	pidStr := strconv.Itoa(pid)
 	expectedCmd := ""
-	if argsOut, err := exec.CommandContext(ctx, "ps", "-p", pidStr, "-o", "args=").Output(); err == nil {
+	if argsOut, err := exec.CommandContext(ctx, "ps", "-ww", "-p", pidStr, "-o", "args=").Output(); err == nil {
 		expectedCmd = strings.TrimSpace(string(argsOut))
 	}
 

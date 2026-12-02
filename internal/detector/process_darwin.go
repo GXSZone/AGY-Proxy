@@ -17,11 +17,11 @@ func captureProcessSnapshot(ctx context.Context) (*procSnapshot, []string, error
 	subCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
-	commOut, err := exec.CommandContext(subCtx, "ps", "-ax", "-o", "pid=,ppid=,comm=").Output()
+	commOut, err := exec.CommandContext(subCtx, "ps", "-axww", "-o", "pid=,ppid=,comm=").Output()
 	if err != nil {
 		return buildProcSnapshot(nil), nil, nil
 	}
-	argsOut, err := exec.CommandContext(subCtx, "ps", "-ax", "-o", "pid=,args=").Output()
+	argsOut, err := exec.CommandContext(subCtx, "ps", "-axww", "-o", "pid=,args=").Output()
 	if err != nil {
 		return buildProcSnapshot(nil), nil, nil
 	}
