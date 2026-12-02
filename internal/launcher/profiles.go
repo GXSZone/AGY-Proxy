@@ -471,20 +471,19 @@ func ClassifyProfilesRuntime(configDir string, profiles []Profile, targets []det
 		deskFold string
 		rootPref string
 	}
-	sep := string(filepath.Separator)
 	matchers := make([]profMatcher, 0, len(profiles))
 	for _, p := range profiles {
 		dirs, err := ResolveProfileDirs(configDir, p.ID)
 		if err != nil {
 			continue
 		}
-		rf := strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.Root)), "/", sep)
+		rf := normalizeProfilePathFold(filepath.Clean(dirs.Root))
 		matchers = append(matchers, profMatcher{
 			id:       p.ID,
 			rootFold: rf,
-			ideFold:  strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.IDEData)), "/", sep),
-			deskFold: strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.DesktopData)), "/", sep),
-			rootPref: rf + sep,
+			ideFold:  normalizeProfilePathFold(filepath.Clean(dirs.IDEData)),
+			deskFold: normalizeProfilePathFold(filepath.Clean(dirs.DesktopData)),
+			rootPref: rf + "/",
 		})
 	}
 	if len(matchers) == 0 {
@@ -565,14 +564,17 @@ func ClassifyProfilesRuntime(configDir string, profiles []Profile, targets []det
 	return out
 }
 
+func normalizeProfilePathFold(s string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "\\", "/")
+}
+
 func envMatchesProfileRoot(env map[string]string, rootFold, rootPrefix string) bool {
-	sep := string(filepath.Separator)
 	for _, envKey := range []string{"USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"} {
 		val := strings.TrimSpace(env[envKey])
 		if val == "" {
 			continue
 		}
-		cleaned := strings.ReplaceAll(strings.ToLower(filepath.Clean(val)), "/", sep)
+		cleaned := normalizeProfilePathFold(filepath.Clean(val))
 		if cleaned == rootFold || strings.HasPrefix(cleaned, rootPrefix) {
 			return true
 		}
@@ -614,11 +616,10 @@ func IsProfileActive(ctx context.Context, configDir, id string, opts ...ProfileA
 		return false, err
 	}
 
-	sep := string(filepath.Separator)
-	rootFold := strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.Root)), "/", sep)
-	ideDataFold := strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.IDEData)), "/", sep)
-	deskDataFold := strings.ReplaceAll(strings.ToLower(filepath.Clean(dirs.DesktopData)), "/", sep)
-	rootPrefix := rootFold + sep
+	rootFold := normalizeProfilePathFold(filepath.Clean(dirs.Root))
+	ideDataFold := normalizeProfilePathFold(filepath.Clean(dirs.IDEData))
+	deskDataFold := normalizeProfilePathFold(filepath.Clean(dirs.DesktopData))
+	rootPrefix := rootFold + "/"
 
 	for _, t := range targets {
 		for _, proc := range t.Processes {
@@ -639,12 +640,11 @@ func matchesProfileCommandLine(cmdLine, rootFold, ideDataFold, deskDataFold stri
 	if strings.TrimSpace(cmdLine) == "" {
 		return false
 	}
-	sep := string(filepath.Separator)
-	cmdNorm := strings.ReplaceAll(strings.ToLower(cmdLine), "/", sep)
-	rootNorm := strings.ReplaceAll(strings.ToLower(rootFold), "/", sep)
-	ideNorm := strings.ReplaceAll(strings.ToLower(ideDataFold), "/", sep)
-	deskNorm := strings.ReplaceAll(strings.ToLower(deskDataFold), "/", sep)
-	rootPrefix := rootNorm + sep
+	cmdNorm := normalizeProfilePathFold(cmdLine)
+	rootNorm := normalizeProfilePathFold(rootFold)
+	ideNorm := normalizeProfilePathFold(ideDataFold)
+	deskNorm := normalizeProfilePathFold(deskDataFold)
+	rootPrefix := rootNorm + "/"
 
 	return containsPrefixWithBoundary(cmdNorm, rootPrefix) ||
 		containsPathWithBoundary(cmdNorm, rootNorm) ||
@@ -675,15 +675,10 @@ func containsPathWithBoundary(cmdLow, target string) bool {
 	if target == "" || cmdLow == "" {
 		return false
 	}
-	sep := string(filepath.Separator)
-	cmdNorm := strings.ReplaceAll(strings.ToLower(cmdLow), "/", sep)
-	targetNorm := strings.ReplaceAll(strings.ToLower(target), "/", sep)
+	cmdNorm := normalizeProfilePathFold(cmdLow)
+	targetNorm := normalizeProfilePathFold(target)
 
 	candidates := []string{targetNorm}
-	slashTarget := strings.ToLower(filepath.ToSlash(target))
-	if slashTarget != targetNorm {
-		candidates = append(candidates, slashTarget)
-	}
 	for _, needle := range candidates {
 		start := 0
 		for start <= len(cmdNorm)-len(needle) {

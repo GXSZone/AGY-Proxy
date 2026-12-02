@@ -310,6 +310,13 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 	t.Setenv("AGY_LAUNCHER_TEST_STUB", "1")
 
 	deskExe := copyCurrentTestExe(t, filepath.Join(sandboxRoot, "local", "Programs", "antigravity", testDesktopExeName()))
+	activeCfg := config.DefaultConfig()
+	activeCfg.TargetOverrides = map[string]string{
+		string(detector.TargetDesktop): deskExe,
+	}
+	if err := config.Save(filepath.Join(cfgDir, config.ConfigFileName), activeCfg); err != nil {
+		t.Fatalf("save activeCfg failed: %v", err)
+	}
 	readyFile := filepath.Join(sandboxRoot, "desk_ready.json")
 	lr, err := LaunchTarget(context.Background(), detector.TargetStatus{
 		ID:             detector.TargetDesktop,

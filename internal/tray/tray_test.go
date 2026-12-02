@@ -63,7 +63,7 @@ func TestEdgeCandidatePaths(t *testing.T) {
 	if len(got) != 4 {
 		t.Fatalf("expected 4 deduplicated candidate paths, got %d: %v", len(got), got)
 	}
-	wantLocal := filepath.Clean(`C:\Users\yourname\AppData\Local\Microsoft\Edge\Application\msedge.exe`)
+	wantLocal := filepath.Clean(filepath.Join(env["LOCALAPPDATA"], "Microsoft", "Edge", "Application", "msedge.exe"))
 	found := false
 	for _, p := range got {
 		if strings.EqualFold(p, wantLocal) {

@@ -128,7 +128,7 @@ func EdgeCandidatePaths(envLookup func(string) string, registryPaths ...string) 
 	out := make([]string, 0, len(raw))
 	for _, p := range raw {
 		clean := filepath.Clean(p)
-		key := strings.ToLower(clean)
+		key := strings.ToLower(strings.ReplaceAll(clean, "\\", "/"))
 		if _, ok := seen[key]; ok {
 			continue
 		}
