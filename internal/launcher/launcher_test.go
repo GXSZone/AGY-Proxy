@@ -1,7 +1,6 @@
 package launcher
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,12 +18,10 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -137,15 +134,7 @@ func runTestStub(args []string) int {
 		fmt.Println(strings.Join(echoArgs, "|"))
 	}
 	if sleepDur > 0 {
-		sigCh := make(chan os.Signal, 2)
-		signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-		select {
-		case s := <-sigCh:
-			fmt.Fprintf(os.Stderr, "STUB_SIGNAL:%v\n", s)
-			return 143
-		case <-time.After(sleepDur):
-			fmt.Fprintf(os.Stderr, "STUB_SLEEP_DONE:%s\n", sleepDur)
-		}
+		time.Sleep(sleepDur)
 	}
 	return exitCode
 }
@@ -329,7 +318,6 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 		t.Fatalf("save activeCfg failed: %v", err)
 	}
 	readyFile := filepath.Join(sandboxRoot, "desk_ready.json")
-	var stubOut bytes.Buffer
 	lr, err := LaunchTarget(context.Background(), detector.TargetStatus{
 		ID:             detector.TargetDesktop,
 		Installed:      true,
@@ -341,34 +329,15 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 		ConfigDir:   cfgDir,
 		HostHomeDir: hostHome,
 		ExtraArgs:   []string{"--ready-file", readyFile, "--sleep", "10s"},
-		Stdout:      &stubOut,
-		Stderr:      &stubOut,
 	})
 	if err != nil {
 		t.Fatalf("LaunchTarget active desktop failed: %v", err)
 	}
-	t0 := time.Now()
 	waitFileJSON(t, readyFile, 5*time.Second)
-	tReady := time.Since(t0)
-	readyRaw, _ := os.ReadFile(readyFile)
-	aliveBefore := isPIDAlive(lr.PID)
-	psBefore, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
-	time.Sleep(150 * time.Millisecond)
-	aliveAfter150ms := isPIDAlive(lr.PID)
-	ps150, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
-	targetsBefore, _ := detector.DetectAll(context.Background(), activeCfg, detector.DetectOptions{NoRegistry: true})
 
-	tDel0 := time.Now()
-	delErr := DeleteProfile(context.Background(), cfgDir, "work-acct")
-	tDel := time.Since(tDel0)
-	if !errors.Is(delErr, ErrProfileActive) {
-		diagTargets, diagErr := detector.DetectAll(context.Background(), activeCfg, detector.DetectOptions{})
-		psComm, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,comm=").CombinedOutput()
-		psArgs, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,args=").CombinedOutput()
-		csOut, _ := exec.Command("codesign", "-dv", deskExe).CombinedOutput()
+	if err := DeleteProfile(context.Background(), cfgDir, "work-acct"); !errors.Is(err, ErrProfileActive) {
 		killPID(lr.PID)
-		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d tReady=%s tDel=%s aliveBefore=%v alive150ms=%v aliveAfter=%v psBefore=%q ps150=%q ready=%q out=%q targetsBefore=%+v diagErr=%v targets=%+v psComm=%q psArgs=%q codesign=%q)",
-			delErr, lr.PID, tReady, tDel, aliveBefore, aliveAfter150ms, isPIDAlive(lr.PID), string(psBefore), string(ps150), string(readyRaw), stubOut.String(), targetsBefore, diagErr, diagTargets, string(psComm), string(psArgs), string(csOut))
+		t.Fatalf("expected ErrProfileActive while running, got %v", err)
 	}
 	killPID(lr.PID)
 	// 等待进程在 Windows 进程表中彻底退出

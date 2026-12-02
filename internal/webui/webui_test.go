@@ -1070,9 +1070,6 @@ func TestWebUI_DeleteActiveProfile409KeepsManagedGatewayAndHandlesRace(t *testin
 		}
 	})
 
-	psInit, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(launchResp.PID), "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
-	actInit, actInitErr := launcher.IsProfileActive(context.Background(), srv.configDir, "race-prof", launcher.ProfileActiveOptions{NoRegistry: true})
-
 	// 4. 并发调用 DELETE 与 UPDATE：必须全部拒绝删除 (409) 且绝不误停活跃专属托管网关
 	var wg sync.WaitGroup
 	for i := 0; i < 6; i++ {
@@ -1081,8 +1078,7 @@ func TestWebUI_DeleteActiveProfile409KeepsManagedGatewayAndHandlesRace(t *testin
 			defer wg.Done()
 			code, body, _ := doReqWithTimeout(t, http.MethodDelete, base+"/api/v1/profiles/race-prof", srv.Token(), base, nil, 30*time.Second)
 			if code != http.StatusConflict {
-				psOut, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(launchResp.PID), "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
-				t.Errorf("expected 409 Conflict deleting active profile, got %d (%s) pid=%d psInit=%q actInit=(%v,%v) ps=%q", code, string(body), launchResp.PID, string(psInit), actInit, actInitErr, string(psOut))
+				t.Errorf("expected 409 Conflict deleting active profile, got %d (%s)", code, string(body))
 			}
 		}()
 	}
@@ -1361,27 +1357,23 @@ func TestWebUI_ConcurrentWaitLaunchAndDeleteProfileNoTOCTOU(t *testing.T) {
 		}
 
 		type resPair struct {
-			code    int
-			body    string
-			elapsed time.Duration
+			code int
+			body string
 		}
 		launchCh := make(chan resPair, 1)
 		delCh := make(chan resPair, 1)
-		tRound := time.Now()
-		var psSnap []byte
 
 		go func() {
 			c, b, _ := doReq(t, http.MethodPost, base+"/api/v1/launch", srv.Token(), base,
 				strings.NewReader(fmt.Sprintf(`{"target_id":"antigravity_ide","profile_id":%q,"wait":true}`, pid)))
-			launchCh <- resPair{code: c, body: string(b), elapsed: time.Since(tRound)}
+			launchCh <- resPair{code: c, body: string(b)}
 		}()
 		go func(delay time.Duration) {
 			if delay > 0 {
 				time.Sleep(delay)
 			}
-			psSnap, _ = exec.Command("ps", "-axww", "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
 			c, b, _ := doReq(t, http.MethodDelete, base+"/api/v1/profiles/"+pid, srv.Token(), base, nil)
-			delCh <- resPair{code: c, body: string(b), elapsed: time.Since(tRound)}
+			delCh <- resPair{code: c, body: string(b)}
 		}(time.Duration(round*15) * time.Millisecond)
 
 		delRes := <-delCh
@@ -1389,8 +1381,7 @@ func TestWebUI_ConcurrentWaitLaunchAndDeleteProfileNoTOCTOU(t *testing.T) {
 
 		// 不变量：绝不可能出现 launch=200 且同时 delete=200 的 TOCTOU 竞争结果
 		if delRes.code == http.StatusOK && launchRes.code == http.StatusOK {
-			t.Fatalf("round %d TOCTOU detected: both wait-launch (%s) and DELETE (%s) succeeded concurrently! launchBody=%s delBody=%s psHasIDE=%v",
-				round, launchRes.elapsed, delRes.elapsed, launchRes.body, delRes.body, strings.Contains(string(psSnap), "antigravity-ide"))
+			t.Fatalf("round %d TOCTOU detected: both wait-launch and DELETE succeeded concurrently!", round)
 		}
 		if launchRes.code == http.StatusOK && delRes.code != http.StatusConflict {
 			t.Fatalf("round %d expected 409 Conflict when DELETE raced with active wait-launch, got del=%d (%s)", round, delRes.code, delRes.body)
