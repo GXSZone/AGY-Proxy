@@ -20,11 +20,12 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 	ui.Column(c).
 		Size(FlyoutWidth, FlyoutHeight).
 		Background(ColorCanvas).
+		Radius(RadiusWindow).
 		Padding(14).
 		Gap(10).
 		Children(func() {
 			// Head (288×22)
-			ui.Row(c).Width(288).Height(22).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Width(288).Height(22).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "AGY-Proxy").
 					Font(FontUI).
 					FontSize(15).
@@ -47,8 +48,8 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 						ui.Textf(c, "%.1f MB", mem).
 							Font(FontUI).
 							FontSize(11).
-							FixedLineHeight(15).
-							FontWeight(600).
+							FixedLineHeight(16).
+							FontWeight(400).
 							FontFeatures("tnum").
 							TextColor(ColorSuccess).
 							SingleLine()
@@ -59,9 +60,11 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 			ui.Row(c).Width(288).Height(63).Gap(8).Children(func() {
 				// 磁贴 1：定向代理
 				tile1Bg := ColorTextMuted
+				tile1SubColor := ColorElevated
 				tile1Sub := "已暂停"
 				if snap.GatewayRunning {
 					tile1Bg = ColorAccentBlue
+					tile1SubColor = ColorBrandSoft
 					_, port, err := net.SplitHostPort(snap.ListenAddr)
 					if err == nil && port != "" {
 						tile1Sub = "已开 · :" + port
@@ -75,11 +78,12 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 					Background(tile1Bg).
 					Radius(RadiusFlyoutSec).
 					Padding(12, 14).
+					AlignItems(ui.Start).
 					Label("定向代理")
 				t1.Children(func() {
-					ui.Column(c).Fill().Gap(4).Justify(ui.Center).Children(func() {
-						ui.Text(c, "定向代理").Font(FontUI).FontSize(13).FontWeight(700).TextColor(ColorWhite).SingleLine()
-						ui.Text(c, tile1Sub).Font(FontUI).FontSize(11).FontFeatures("tnum").TextColor(ColorWhite).SingleLine()
+					ui.Column(c).Fill().Gap(4).Justify(ui.Center).AlignItems(ui.Start).Children(func() {
+						ui.Text(c, "定向代理").Font(FontUI).FontSize(13).FixedLineHeight(19).FontWeight(500).TextColor(ColorWhite).SingleLine()
+						ui.Text(c, tile1Sub).Font(FontUI).FontSize(11).FixedLineHeight(16).FontWeight(400).FontFeatures("tnum").TextColor(tile1SubColor).SingleLine()
 					})
 				})
 				if t1.Clicked() {
@@ -102,11 +106,12 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 					Background(ColorBrandPrimary).
 					Radius(RadiusFlyoutSec).
 					Padding(12, 14).
+					AlignItems(ui.Start).
 					Label("中文汉化")
 				t2.Children(func() {
-					ui.Column(c).Fill().Gap(4).Justify(ui.Center).Children(func() {
-						ui.Text(c, "中文汉化").Font(FontUI).FontSize(13).FontWeight(700).TextColor(ColorWhite).SingleLine()
-						ui.Text(c, i18nSub).Font(FontUI).FontSize(11).TextColor(ColorWhite).SingleLine()
+					ui.Column(c).Fill().Gap(4).Justify(ui.Center).AlignItems(ui.Start).Children(func() {
+						ui.Text(c, "中文汉化").Font(FontUI).FontSize(13).FixedLineHeight(19).FontWeight(500).TextColor(ColorWhite).SingleLine()
+						ui.Text(c, i18nSub).Font(FontUI).FontSize(11).FixedLineHeight(16).FontWeight(400).TextColor(ColorElevated).SingleLine()
 					})
 				})
 				if t2.Clicked() {
@@ -128,7 +133,7 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 				Children(func() {
 					if len(snap.Profiles) == 0 {
 						ui.Box(c).Fill().Background(ColorInputCard).Radius(RadiusTabTray).Center().Children(func() {
-							ui.Text(c, "暂无多开档案 · 请在主窗口添加").Font(FontUI).FontSize(11).TextColor(ColorTextMuted)
+							ui.Text(c, "暂无多开档案 · 请在主窗口添加").Font(FontUI).FontSize(12).TextColor(ColorTextMuted)
 						})
 					} else {
 						limit := 2
@@ -137,34 +142,60 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 						}
 						for i := 0; i < limit; i++ {
 							p := snap.Profiles[i]
+							rowText := fmt.Sprintf("%s · 未运行", p.Name)
+							if p.RunningCount > 0 {
+								rowText = fmt.Sprintf("%s · %d开", p.Name, p.RunningCount)
+							}
+							btnLbl := "开 IDE"
+							launchTargetID := "antigravity_ide"
+							if p.IDERunning {
+								btnLbl = "再开 IDE"
+								launchTargetID = "antigravity_ide"
+							} else if p.DesktopRunning {
+								btnLbl = "桌面版"
+								launchTargetID = "antigravity"
+							}
+
 							ui.Row(c).
 								Width(268).
 								Height(42).
 								Background(ColorInputCard).
 								Radius(RadiusTabTray).
-								Padding(0, 8, 0, 10).
-								Gap(6).
+								Padding(8, 8, 8, 10).
+								Gap(8).
 								AlignItems(ui.Center).
 								Children(func() {
-									ui.Column(c).Grow(1).Gap(1).Children(func() {
-										ui.Text(c, p.Name).Font(FontUI).FontSize(12).FontWeight(600).
-											TextColor(ColorTextPrimary).SingleLine().Ellipsis("...")
-										sub := "空闲"
-										if p.RunningCount > 0 {
-											sub = fmt.Sprintf("运行 %d 端", p.RunningCount)
-										}
-										ui.Text(c, sub).Font(FontUI).FontSize(10).TextColor(ColorTextMuted).SingleLine()
-									})
+									ui.Text(c, rowText).
+										Font(FontUI).
+										FontSize(13).
+										FixedLineHeight(19).
+										FontWeight(400).
+										TextColor(ColorTextPrimary).
+										Grow(1).
+										SingleLine().
+										Ellipsis("...")
 
-									btnLbl := "再开 IDE"
-									if !p.IDERunning {
-										btnLbl = "开 IDE"
-									}
-									b := renderSecondaryBtn(c.Key("fly-launch-"+p.ID), btnLbl, 26)
+									b := ui.ButtonBase(c.Key("fly-launch-"+p.ID)).
+										Background(ColorElevated).
+										Radius(RadiusControl).
+										Padding(5, 10).
+										Height(26).
+										Center().
+										Label(btnLbl)
+									b.Children(func() {
+										ui.Text(c, btnLbl).
+											Font(FontUI).
+											FontSize(11).
+											FixedLineHeight(16).
+											FontWeight(400).
+											TextColor(ColorTextPrimary).
+											SingleLine()
+									})
 									if b.Clicked() {
 										pid := p.ID
+										tid := launchTargetID
 										a.runAsync(func(ctx context.Context) error {
-											return a.ctrl.LaunchTarget(ctx, pid, "antigravity_ide")
+											return a.ctrl.LaunchTarget(ctx, pid, tid)
 										})
 									}
 								})
@@ -174,13 +205,43 @@ func (a *DesktopApp) FlyoutView(c *ui.Context) {
 
 			// Footer (288×35)
 			ui.Row(c).Width(288).Height(35).Gap(8).Children(func() {
-				openBtn := renderPrimaryBtn(c.Key("flyout-open-main"), "打开主窗口", 35)
-				openBtn.Grow(1)
+				openBtn := ui.ButtonBase(c.Key("flyout-open-main")).
+					Background(ColorBrandPrimary).
+					Radius(RadiusControl).
+					Padding(8, 14).
+					Height(35).
+					Grow(1).
+					Center().
+					Label("打开主窗口")
+				openBtn.Children(func() {
+					ui.Text(c, "打开主窗口").
+						Font(FontUI).
+						FontSize(13).
+						FixedLineHeight(19).
+						FontWeight(500).
+						TextColor(ColorWhite).
+						SingleLine()
+				})
 				if openBtn.Clicked() && hooks.ShowMain != nil {
 					hooks.ShowMain(TabOverview)
 				}
 
-				setBtn := renderSecondaryBtn(c.Key("flyout-open-settings"), "设置", 35)
+				setBtn := ui.ButtonBase(c.Key("flyout-open-settings")).
+					Background(ColorElevated).
+					Radius(RadiusControl).
+					Padding(8, 14).
+					Height(35).
+					Center().
+					Label("设置")
+				setBtn.Children(func() {
+					ui.Text(c, "设置").
+						Font(FontUI).
+						FontSize(13).
+						FixedLineHeight(19).
+						FontWeight(500).
+						TextColor(ColorTextPrimary).
+						SingleLine()
+				})
 				if setBtn.Clicked() && hooks.ShowMain != nil {
 					hooks.ShowMain(TabSettings)
 				}

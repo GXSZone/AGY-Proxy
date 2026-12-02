@@ -584,7 +584,18 @@ func TestFlyout316x288(t *testing.T) {
 	ft := ui.NewTester(app.FlyoutView, FlyoutWidth, FlyoutHeight)
 	ft.Frame()
 
-	for _, must := range []string{"AGY-Proxy", "18.4 MB", "定向代理", "中文汉化", "打开主窗口", "设置"} {
+	for _, must := range []string{
+		"AGY-Proxy",
+		"18.4 MB",
+		"定向代理",
+		"中文汉化",
+		"工作账号 · 1开",
+		"再开 IDE",
+		"个人号 · 未运行",
+		"开 IDE",
+		"打开主窗口",
+		"设置",
+	} {
 		if !ft.HasText(must) {
 			t.Fatalf("flyout missing expected text %q: %v", must, ft.Texts())
 		}

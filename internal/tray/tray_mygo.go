@@ -131,7 +131,7 @@ func runTrayPlatform(ctx context.Context, opts Options) error {
 			flyOpts := mygo.FlyoutOptions{
 				Tray:         trayIcon,
 				Placement:    mygo.PlacementBottom,
-				Gap:          4,
+				Gap:          8,
 				Width:        desktop.FlyoutWidth,
 				Height:       desktop.FlyoutHeight,
 				Focusable:    true,
