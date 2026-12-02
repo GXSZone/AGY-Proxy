@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -318,6 +319,7 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 		t.Fatalf("save activeCfg failed: %v", err)
 	}
 	readyFile := filepath.Join(sandboxRoot, "desk_ready.json")
+	var stubOut bytes.Buffer
 	lr, err := LaunchTarget(context.Background(), detector.TargetStatus{
 		ID:             detector.TargetDesktop,
 		Installed:      true,
@@ -329,20 +331,23 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 		ConfigDir:   cfgDir,
 		HostHomeDir: hostHome,
 		ExtraArgs:   []string{"--ready-file", readyFile, "--sleep", "10s"},
+		Stdout:      &stubOut,
+		Stderr:      &stubOut,
 	})
 	if err != nil {
 		t.Fatalf("LaunchTarget active desktop failed: %v", err)
 	}
 	waitFileJSON(t, readyFile, 5*time.Second)
+	aliveBefore := isPIDAlive(lr.PID)
+	readyRaw, _ := os.ReadFile(readyFile)
 
 	if err := DeleteProfile(context.Background(), cfgDir, "work-acct"); !errors.Is(err, ErrProfileActive) {
 		diagTargets, diagErr := detector.DetectAll(context.Background(), activeCfg, detector.DetectOptions{})
-		psComm, _ := exec.Command("ps", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,comm=").CombinedOutput()
-		psArgs, _ := exec.Command("ps", "-p", strconv.Itoa(lr.PID), "-o", "pid=,args=").CombinedOutput()
-		psEww, _ := exec.Command("ps", "eww", "-p", strconv.Itoa(lr.PID), "-o", "command=").CombinedOutput()
+		psComm, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,comm=").CombinedOutput()
+		psArgs, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,args=").CombinedOutput()
 		killPID(lr.PID)
-		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d alive=%v cfgExe=%q diagErr=%v targets=%+v psComm=%q psArgs=%q psEww=%q)",
-			err, lr.PID, isPIDAlive(lr.PID), deskExe, diagErr, diagTargets, string(psComm), string(psArgs), string(psEww))
+		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d aliveBefore=%v aliveAfter=%v ready=%q out=%q diagErr=%v targets=%+v psComm=%q psArgs=%q)",
+			err, lr.PID, aliveBefore, isPIDAlive(lr.PID), string(readyRaw), stubOut.String(), diagErr, diagTargets, string(psComm), string(psArgs))
 	}
 	killPID(lr.PID)
 	// 等待进程在 Windows 进程表中彻底退出

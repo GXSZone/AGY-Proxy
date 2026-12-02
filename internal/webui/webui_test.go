@@ -1078,7 +1078,8 @@ func TestWebUI_DeleteActiveProfile409KeepsManagedGatewayAndHandlesRace(t *testin
 			defer wg.Done()
 			code, body, _ := doReqWithTimeout(t, http.MethodDelete, base+"/api/v1/profiles/race-prof", srv.Token(), base, nil, 30*time.Second)
 			if code != http.StatusConflict {
-				t.Errorf("expected 409 Conflict deleting active profile, got %d (%s)", code, string(body))
+				psOut, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(launchResp.PID), "-o", "pid=,ppid=,stat=,comm=,args=").CombinedOutput()
+				t.Errorf("expected 409 Conflict deleting active profile, got %d (%s) pid=%d ps=%q", code, string(body), launchResp.PID, string(psOut))
 			}
 		}()
 	}
