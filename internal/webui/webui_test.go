@@ -369,7 +369,7 @@ func TestWebUI_ProfilesIntegrityDiagLaunchI18nAndShutdown(t *testing.T) {
 			"host":     "127.0.0.1",
 			"port":     upPort,
 			"username": "u1",
-			"password": "p1",
+			"password": "secret-pw-991",
 		},
 	}
 	rawProf, _ := json.Marshal(profPayload)
@@ -377,7 +377,7 @@ func TestWebUI_ProfilesIntegrityDiagLaunchI18nAndShutdown(t *testing.T) {
 	if cProf != http.StatusCreated {
 		t.Fatalf("create profile status=%d body=%s", cProf, string(bProf))
 	}
-	if strings.Contains(string(bProf), "p1") {
+	if strings.Contains(string(bProf), "secret-pw-991") {
 		t.Fatalf("profile password leaked in response")
 	}
 
@@ -411,7 +411,7 @@ func TestWebUI_ProfilesIntegrityDiagLaunchI18nAndShutdown(t *testing.T) {
 
 	// GET /api/v1/profiles 应包含 listen_addr 且已脱敏
 	cList, bList, _ := doReq(t, http.MethodGet, base+"/api/v1/profiles", srv.Token(), "", nil)
-	if cList != http.StatusOK || !strings.Contains(string(bList), addr1) || strings.Contains(string(bList), `"p1"`) {
+	if cList != http.StatusOK || !strings.Contains(string(bList), addr1) || strings.Contains(string(bList), `"secret-pw-991"`) {
 		t.Fatalf("GET profiles unexpected: code=%d body=%s", cList, string(bList))
 	}
 

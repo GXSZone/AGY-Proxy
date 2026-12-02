@@ -24,6 +24,27 @@
 
 ---
 
+## 界面预览
+
+<div align="center">
+  <img src="assets/screenshots/overview.png" width="760" alt="AGY-Proxy 总览主界面" />
+</div>
+
+<br />
+
+| 账号多开与进程隔离 | 合规添加账号（OAuth / 本机导入 / Token） |
+| :---: | :---: |
+| <img src="assets/screenshots/profiles.png" width="380" alt="账号多开界面" /> | <img src="assets/screenshots/add-account.png" width="380" alt="添加账号界面" /> |
+| **三端免改盘中文汉化** | **设置与本地上游管理** |
+| <img src="assets/screenshots/i18n.png" width="380" alt="三端汉化控制界面" /> | <img src="assets/screenshots/settings.png" width="380" alt="设置界面" /> |
+
+<div align="center">
+  <p><strong>系统托盘快捷面板（316×288）</strong></p>
+  <img src="assets/screenshots/tray-flyout.png" width="316" alt="系统托盘快捷面板" />
+</div>
+
+---
+
 ## 核心特性
 
 ### 1. 三端自动探测与进程树识别
@@ -165,6 +186,7 @@ foreach ($t in @("windows/amd64","windows/386","windows/arm64","darwin/amd64","d
 ```text
 .github/                # GitHub Actions CI 工作流与 Issue/PR 模板
 assets/icons/           # 品牌矢量与多尺寸位图图标资源（SVG / PNG / ICO / 模板图标）
+assets/screenshots/     # 桌面端主窗与托盘界面预览截图
 cmd/agy-proxy/          # 主程序入口（Windows 多架构图标资源、桌面模式、WebUI 与 CLI）
 docs/                   # 技术架构与工程验证文档
 internal/accountauth/   # 账号认证与凭据隔离模块（OAuth2 / 本机只读导入 / Token-JSON）

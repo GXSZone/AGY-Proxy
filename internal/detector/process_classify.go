@@ -3,6 +3,7 @@ package detector
 import (
 	"fmt"
 	"path"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -446,6 +447,17 @@ func normalizeComparablePath(p string) (norm string, foldCase bool) {
 	return clean, false
 }
 
+func resolveExistingSymlinkPath(p string) string {
+	s := strings.TrimSpace(p)
+	if s == "" {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(s); err == nil && strings.TrimSpace(resolved) != "" {
+		return resolved
+	}
+	return s
+}
+
 func sameComparablePath(a, b string) bool {
 	na, fa := normalizeComparablePath(a)
 	nb, fb := normalizeComparablePath(b)
@@ -453,9 +465,22 @@ func sameComparablePath(a, b string) bool {
 		return false
 	}
 	if fa || fb {
-		return strings.EqualFold(na, nb)
+		if strings.EqualFold(na, nb) {
+			return true
+		}
+	} else if na == nb {
+		return true
 	}
-	return na == nb
+
+	ra, fa2 := normalizeComparablePath(resolveExistingSymlinkPath(a))
+	rb, fb2 := normalizeComparablePath(resolveExistingSymlinkPath(b))
+	if ra == "" || rb == "" {
+		return false
+	}
+	if fa2 || fb2 {
+		return strings.EqualFold(ra, rb)
+	}
+	return ra == rb
 }
 
 func matchesTargetRoot(p *rawProc, st TargetStatus, id TargetID, strict bool) bool {
@@ -505,6 +530,19 @@ func pathMatchesTargetExe(exePath string, st TargetStatus) bool {
 	return false
 }
 
+func matchComparablePrefix(cleanExe, cleanDir string) bool {
+	if cleanExe == "" || cleanDir == "" {
+		return false
+	}
+	if cleanExe == cleanDir {
+		return true
+	}
+	if cleanDir == "/" {
+		return strings.HasPrefix(cleanExe, "/")
+	}
+	return strings.HasPrefix(cleanExe, cleanDir+"/")
+}
+
 func pathWithinTarget(exePath string, st TargetStatus) bool {
 	if exePath == "" || !st.Installed || st.InstallDir == "" {
 		return false
@@ -518,13 +556,17 @@ func pathWithinTarget(exePath string, st TargetStatus) bool {
 		cleanExe = strings.ToLower(cleanExe)
 		cleanDir = strings.ToLower(cleanDir)
 	}
-	if cleanExe == cleanDir {
+	if matchComparablePrefix(cleanExe, cleanDir) {
 		return true
 	}
-	if cleanDir == "/" {
-		return strings.HasPrefix(cleanExe, "/")
+
+	rExe, fe2 := normalizeComparablePath(resolveExistingSymlinkPath(exePath))
+	rDir, fd2 := normalizeComparablePath(resolveExistingSymlinkPath(st.InstallDir))
+	if fe2 || fd2 {
+		rExe = strings.ToLower(rExe)
+		rDir = strings.ToLower(rDir)
 	}
-	return strings.HasPrefix(cleanExe, cleanDir+"/")
+	return matchComparablePrefix(rExe, rDir)
 }
 
 func isOrphanDesktopLanguageServer(p *rawProc, desktop TargetStatus, strict bool) bool {
