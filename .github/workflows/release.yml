@@ -1,0 +1,128 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+
+      - name: Verify formatting and static checks
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+          for os in windows darwin linux; do
+            GOOS=$os go vet ./...
+          done
+
+      - name: Build multi-platform release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_NAME="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          COMMIT_SHA="$(git rev-parse --short=7 HEAD)"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          BASE_LDFLAGS="-s -w -X main.version=${TAG_NAME} -X main.commit=${COMMIT_SHA} -X main.buildDate=${BUILD_DATE}"
+
+          rm -rf dist
+          mkdir -p dist
+
+          # Windows: 提供桌面无黑框 GUI 版与 CLI 终端版
+          for arch in amd64 arm64; do
+            GOOS=windows GOARCH="${arch}" go build -trimpath -ldflags="${BASE_LDFLAGS} -H=windowsgui" -o "dist/agy-proxy-windows-${arch}.exe" ./cmd/agy-proxy
+            GOOS=windows GOARCH="${arch}" go build -trimpath -ldflags="${BASE_LDFLAGS}" -o "dist/agy-proxy-cli-windows-${arch}.exe" ./cmd/agy-proxy
+          done
+
+          # macOS / Linux: 保留 +x 可执行权限并打包为 .tar.gz
+          for target in "darwin amd64" "darwin arm64" "linux amd64" "linux arm64"; do
+            set -- $target
+            os="$1"
+            arch="$2"
+            stage="dist/stage-${os}-${arch}"
+            mkdir -p "${stage}"
+            GOOS="${os}" GOARCH="${arch}" go build -trimpath -ldflags="${BASE_LDFLAGS}" -o "${stage}/agy-proxy" ./cmd/agy-proxy
+            chmod 0755 "${stage}/agy-proxy"
+            cp LICENSE THIRD_PARTY_NOTICES.md "${stage}/"
+            tar -czf "dist/agy-proxy-${os}-${arch}.tar.gz" -C "${stage}" .
+            rm -rf "${stage}"
+          done
+
+          (cd dist && sha256sum agy-proxy-* > SHA256SUMS.txt)
+          ls -lh dist
+
+      - name: Generate release notes and publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG_NAME="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          IS_PRERELEASE="false"
+          case "${TAG_NAME}" in
+            *-*) IS_PRERELEASE="true" ;;
+          esac
+
+          cat > dist/RELEASE_NOTES.md <<EOF
+          ## AGY-Proxy ${TAG_NAME}
+
+          面向 **Windows / macOS / Linux** 的纯 Go（\`CGO_ENABLED=0\`）**Antigravity / Antigravity IDE / agy CLI** 免 TUN 进程级定向代理、一实例一账号沙盒多开与免修改安装目录三端汉化工具。
+
+          ### 下载说明
+          - **Windows（amd64 / arm64）**：
+            - \`agy-proxy-windows-<arch>.exe\`：桌面托盘 GUI 正式版（带系统托盘快捷面板与原生效能窗口，双击直接运行无控制台黑框）
+            - \`agy-proxy-cli-windows-<arch>.exe\`：CLI 终端控制版（适合命令行交互、脚本编排或无头服务 \`serve\`）
+          - **macOS（Apple Silicon \`arm64\` / Intel \`amd64\`）**：\`agy-proxy-darwin-<arch>.tar.gz\`
+          - **Linux（\`amd64\` / \`arm64\`）**：\`agy-proxy-linux-<arch>.tar.gz\`
+          - 全部构建产物均可通过 \`SHA256SUMS.txt\` 核验完整性。
+
+          ### 核心功能亮点
+          - **三端免修改本体保障**：零修改目标程序安装目录文件，兼容 SHA-256 完整性快照校验与 macOS 原始代码签名。
+          - **免 TUN 定向代理与多开隔离**：支持按 Profile 隔离目录、环境变量与独立上游代理配置，并发多开 Antigravity 桌面端、Antigravity IDE 与 \`agy\` CLI。
+          - **桌面 GUI + 系统托盘 + Web 控制台**：内置纯 Go 原生 GPU 自绘主界面与 316×288 托盘快捷面板，并支持带防 CSRF 校验的本地 WebUI 面板与三端免改盘中文汉化。
+          EOF
+
+          # 去除缩进空格以输出整洁 Markdown
+          sed -i 's/^          //' dist/RELEASE_NOTES.md
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" dist/agy-proxy-* dist/SHA256SUMS.txt --clobber
+            gh release edit "${TAG_NAME}" --title "AGY-Proxy ${TAG_NAME}" --notes-file dist/RELEASE_NOTES.md
+          else
+            EXTRA_FLAGS=""
+            if [ "${IS_PRERELEASE}" = "true" ]; then
+              EXTRA_FLAGS="--prerelease"
+            fi
+            gh release create "${TAG_NAME}" dist/agy-proxy-* dist/SHA256SUMS.txt \
+              --title "AGY-Proxy ${TAG_NAME}" \
+              --notes-file dist/RELEASE_NOTES.md \
+              ${EXTRA_FLAGS}
+          fi

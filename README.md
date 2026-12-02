@@ -2,11 +2,15 @@
   <img src="assets/icons/agy-proxy.svg" width="88" height="88" alt="AGY-Proxy Logo" />
   <h1>AGY-Proxy</h1>
   <p>面向 <strong>Windows / macOS / Linux</strong> 的纯 Go（<code>CGO_ENABLED=0</code>）反重力桌面、IDE 与 CLI 免 TUN 定向代理、多开隔离与免改盘汉化工具</p>
+  <p align="center">
+    <a href="https://github.com/GXSZone/AGY-Proxy/releases"><img src="https://img.shields.io/github/v/release/GXSZone/AGY-Proxy?style=flat&label=Release&color=1565D8" height="20" alt="GitHub Release" /></a>&nbsp;<a href="https://github.com/GXSZone/AGY-Proxy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/GXSZone/AGY-Proxy/ci.yml?branch=main&style=flat&label=CI" height="20" alt="CI Status" /></a>&nbsp;<a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?style=flat&logo=go&logoColor=white" height="20" alt="Go 1.27+" /></a>&nbsp;<a href="#快速开始"><img src="https://img.shields.io/badge/OS-Win%20%7C%20macOS%20%7C%20Linux-4B5563?style=flat" height="20" alt="Platforms" /></a>&nbsp;<a href="LICENSE"><img src="https://img.shields.io/github/license/GXSZone/AGY-Proxy?style=flat&label=License&color=16A34A" height="20" alt="MIT License" /></a>&nbsp;<a href="https://linux.do"><img src="https://img.shields.io/badge/LINUX%20DO-%E7%A4%BE%E5%8C%BA-1F2937?style=flat&logo=discourse&logoColor=F97316" height="20" alt="LINUX DO 社区" /></a>
+  </p>
   <p>
-    <a href="LICENSE">MIT License</a> ·
+    <a href="https://github.com/GXSZone/AGY-Proxy/releases">下载发行版</a> ·
     <a href="docs/architecture.md">架构文档</a> ·
     <a href="CONTRIBUTING.md">贡献指南</a> ·
-    <a href="SECURITY.md">安全策略</a>
+    <a href="SECURITY.md">安全策略</a> ·
+    <a href="https://linux.do">LINUX DO</a>
   </p>
 </div>
 
@@ -109,6 +113,14 @@ AGY-Proxy 在设计与实现上严格恪守以下安全红线（并纳入自动�
 - **Windows**：Windows 10 / 11（`amd64` / `arm64`，原生 D3D11 + Win32 托盘，无需额外安装 WebView2）
 - **macOS**：macOS 12.0+（`darwin/arm64` / `darwin/amd64`，Metal + CoreText 原生渲染；使用本机导入读取 Keychain 时会触发系统授权弹窗）
 - **Linux**：需桌面运行时库 `libgtk-3-0`、`libayatana-appindicator3-1`、`libepoxy0`、`libpango-1.0-0`、`libpangocairo-1.0-0`（GNOME 需启用 AppIndicator 扩展；在右键菜单选择 **“打开快捷面板”** 即可打开 `316×288` 快捷面板）
+
+### 下载发行版（推荐）
+
+前往 [GitHub Releases](https://github.com/GXSZone/AGY-Proxy/releases) 下载对应平台预编译产物，并通过 `SHA256SUMS.txt` 校验完整性：
+
+- **Windows（`amd64` / `arm64`）**：直接运行 `agy-proxy-windows-<arch>.exe` 启动桌面托盘模式（无命令行窗口）；如需控制台调试与脚本交互可使用 `agy-proxy-cli-windows-<arch>.exe`。
+- **macOS（Apple Silicon `arm64` / Intel `amd64`）**：下载 `agy-proxy-darwin-<arch>.tar.gz` 解压后运行 `./agy-proxy`。
+- **Linux（`amd64` / `arm64`）**：下载 `agy-proxy-linux-<arch>.tar.gz` 解压后运行 `./agy-proxy`。
 
 ### 从源码构建
 

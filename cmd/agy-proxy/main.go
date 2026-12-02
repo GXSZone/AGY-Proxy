@@ -27,6 +27,13 @@ import (
 	"github.com/agy-proxy/agy-proxy/internal/webui"
 )
 
+// 构建时可通过 -ldflags "-X main.version=... -X main.commit=... -X main.buildDate=..." 注入发布版本信息。
+var (
+	version   = "dev"
+	commit    = "none"
+	buildDate = "unknown"
+)
+
 type globalFlags struct {
 	JSON       bool
 	ConfigDir  string
@@ -55,6 +62,20 @@ func (s *stringSliceFlag) String() string {
 func (s *stringSliceFlag) Set(val string) error {
 	*s = append(*s, val)
 	return nil
+}
+
+func cmdVersion(gFlags globalFlags, stdout io.Writer) error {
+	if gFlags.JSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(map[string]string{
+			"version":    version,
+			"commit":     commit,
+			"build_date": buildDate,
+		})
+	}
+	_, err := fmt.Fprintf(stdout, "AGY-Proxy %s (commit %s, built %s)\n", version, commit, buildDate)
+	return err
 }
 
 func main() {
@@ -100,6 +121,8 @@ func runApp(rawArgs []string, stdout, stderr io.Writer) int {
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, i18n.CLIHelpText())
 		return 0
+	case "version", "--version", "-v":
+		err = cmdVersion(gFlags, stdout)
 	case "config":
 		err = cmdConfig(gFlags, subArgs, stdout, stderr)
 	case "detect":

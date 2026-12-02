@@ -1987,3 +1987,34 @@ func TestCLI_AndAdapter_ProfileUpdateAndDelete(t *testing.T) {
 		t.Fatalf("expected profile deleted, got err=%v", err)
 	}
 }
+
+func TestVersionCommand(t *testing.T) {
+	origVer, origCommit, origDate := version, commit, buildDate
+	version, commit, buildDate = "v0.1.0", "abc1234", "2026-12-02T00:00:00Z"
+	defer func() {
+		version, commit, buildDate = origVer, origCommit, origDate
+	}()
+
+	for _, arg := range []string{"version", "--version", "-v"} {
+		var out, errBuf strings.Builder
+		code := runApp([]string{arg}, &out, &errBuf)
+		if code != 0 {
+			t.Fatalf("%s exit=%d stderr=%s", arg, code, errBuf.String())
+		}
+		if !strings.Contains(out.String(), "AGY-Proxy v0.1.0 (commit abc1234, built 2026-12-02T00:00:00Z)") {
+			t.Fatalf("%s unexpected output: %q", arg, out.String())
+		}
+	}
+
+	var jsonOut, jsonErr strings.Builder
+	if code := runApp([]string{"--json", "version"}, &jsonOut, &jsonErr); code != 0 {
+		t.Fatalf("--json version exit=%d stderr=%s", code, jsonErr.String())
+	}
+	var payload map[string]string
+	if err := json.Unmarshal([]byte(jsonOut.String()), &payload); err != nil {
+		t.Fatalf("invalid json output %q: %v", jsonOut.String(), err)
+	}
+	if payload["version"] != "v0.1.0" || payload["commit"] != "abc1234" || payload["build_date"] != "2026-12-02T00:00:00Z" {
+		t.Fatalf("unexpected version json: %+v", payload)
+	}
+}
