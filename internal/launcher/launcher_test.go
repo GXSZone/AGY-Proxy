@@ -338,16 +338,25 @@ func TestProfileCRUDValidationRedactionAndActiveDelete(t *testing.T) {
 		t.Fatalf("LaunchTarget active desktop failed: %v", err)
 	}
 	waitFileJSON(t, readyFile, 5*time.Second)
-	aliveBefore := isPIDAlive(lr.PID)
 	readyRaw, _ := os.ReadFile(readyFile)
+	aliveBefore := isPIDAlive(lr.PID)
+	time.Sleep(150 * time.Millisecond)
+	aliveAfter150ms := isPIDAlive(lr.PID)
 
 	if err := DeleteProfile(context.Background(), cfgDir, "work-acct"); !errors.Is(err, ErrProfileActive) {
 		diagTargets, diagErr := detector.DetectAll(context.Background(), activeCfg, detector.DetectOptions{})
 		psComm, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,ppid=,comm=").CombinedOutput()
 		psArgs, _ := exec.Command("ps", "-ww", "-p", strconv.Itoa(lr.PID), "-o", "pid=,args=").CombinedOutput()
+		// 复测裸 exec.Command 看 waitErr
+		cmd2 := exec.Command(deskExe, "--sleep", "1s")
+		cmd2.Env = append(os.Environ(), "AGY_LAUNCHER_TEST_STUB=1")
+		var b2 bytes.Buffer
+		cmd2.Stdout = &b2
+		cmd2.Stderr = &b2
+		err2 := cmd2.Run()
 		killPID(lr.PID)
-		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d aliveBefore=%v aliveAfter=%v ready=%q out=%q diagErr=%v targets=%+v psComm=%q psArgs=%q)",
-			err, lr.PID, aliveBefore, isPIDAlive(lr.PID), string(readyRaw), stubOut.String(), diagErr, diagTargets, string(psComm), string(psArgs))
+		t.Fatalf("expected ErrProfileActive while running, got %v (pid=%d aliveBefore=%v alive150ms=%v aliveAfter=%v ready=%q out=%q err2=%v out2=%q diagErr=%v targets=%+v psComm=%q psArgs=%q)",
+			err, lr.PID, aliveBefore, aliveAfter150ms, isPIDAlive(lr.PID), string(readyRaw), stubOut.String(), err2, b2.String(), diagErr, diagTargets, string(psComm), string(psArgs))
 	}
 	killPID(lr.PID)
 	// 等待进程在 Windows 进程表中彻底退出
