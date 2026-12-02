@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密反馈 (Security Advisory)
+    url: https://docs.github.com/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
+    about: 如发现安全漏洞或凭据泄露风险，请勿公开提交 Issue，请通过仓库 Security 页面私密上报。

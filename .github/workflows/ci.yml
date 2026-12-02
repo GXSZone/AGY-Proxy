@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  cross-compile-matrix:
+    name: Cross-Compile Check (CGO_ENABLED=0)
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+
+      - name: Verify gofmt & go vet across OSes
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+          for os in windows darwin linux; do
+            GOOS=$os go vet ./...
+          done
+
+      - name: Cross-build all target OS/Arch
+        run: |
+          GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=windows GOARCH=386   go build ./...
+          GOOS=darwin  GOARCH=amd64 go build ./...
+          GOOS=darwin  GOARCH=arm64 go build ./...
+          GOOS=linux   GOARCH=amd64 go build ./...
+          GOOS=linux   GOARCH=arm64 go build ./...
+
+  test-and-package:
+    name: Test & Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows-amd64, os: windows-latest, goos: windows, goarch: amd64, ext: ".exe" }
+          - { name: macOS-arm64,   os: macos-latest,   goos: darwin,  goarch: arm64, ext: "" }
+          - { name: macOS-amd64,   os: macos-latest,   goos: darwin,  goarch: amd64, ext: "" }
+          - { name: Linux-amd64,   os: ubuntu-latest,  goos: linux,   goarch: amd64, ext: "" }
+          - { name: Linux-arm64,   os: ubuntu-latest,  goos: linux,   goarch: arm64, ext: "" }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+
+      - name: Install Linux runtime libs for headless mygo/ui tests
+        if: runner.os == 'Linux' && matrix.goarch == 'amd64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-0 libpango-1.0-0 libpangocairo-1.0-0 \
+            libayatana-appindicator3-1 libepoxy0 \
+            xvfb xauth dbus-x11 libgl1-mesa-dri libegl-mesa0
+
+      - name: Run unit tests (native arch)
+        if: (runner.os == 'Windows' && matrix.goarch == 'amd64') || (runner.os == 'macOS' && matrix.goarch == 'arm64') || (runner.os == 'Linux' && matrix.goarch == 'amd64')
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a dbus-run-session -- go test -count=1 ./...
+          else
+            go test -count=1 ./...
+          fi
+
+      - name: Run E2E tests (Windows native)
+        if: runner.os == 'Windows' && matrix.goarch == 'amd64'
+        run: go test -tags e2e -count=1 ./tests/e2e/...
+
+      - name: Build release binary
+        shell: bash
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          mkdir -p dist
+          if [ "$GOOS" = "windows" ]; then
+            go build -trimpath -ldflags="-s -w -H=windowsgui" -o "dist/agy-proxy-${GOOS}-${GOARCH}.exe" ./cmd/agy-proxy
+            go build -trimpath -ldflags="-s -w" -o "dist/agy-proxy-cli-${GOOS}-${GOARCH}.exe" ./cmd/agy-proxy
+          else
+            go build -trimpath -ldflags="-s -w" -o "dist/agy-proxy-${GOOS}-${GOARCH}${{ matrix.ext }}" ./cmd/agy-proxy
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-proxy-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/

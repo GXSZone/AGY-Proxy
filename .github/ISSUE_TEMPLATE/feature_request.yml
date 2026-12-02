@@ -1,0 +1,26 @@
+name: 功能建议
+description: 提出与 Antigravity 免改盘代理、多开、汉化或工程体验相关的改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 需求背景与痛点
+      description: 说明希望解决什么实际问题或当前使用场景的限制。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案
+      description: 描述你期望的实现方式、命令行参数或桌面交互形态。
+    validations:
+      required: true
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: 合规约束确认
+      options:
+        - label: 该建议不要求修改 Antigravity 原始安装目录或破坏苹果代码签名
+        - label: 该建议不包含硬编码密钥、MITM 抓包解密或高风险后台刷量请求

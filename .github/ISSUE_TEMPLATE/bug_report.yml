@@ -1,0 +1,55 @@
+name: Bug 反馈
+description: 报告 AGY-Proxy 在代理、多开、汉化或桌面界面上的异常问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交问题反馈！请按以下模板填写必要信息，并**务必对日志中的 Token、密钥与个人真实用户名路径做脱敏处理**。
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统与架构
+      options:
+        - Windows 11 / 10 (amd64)
+        - Windows (arm64)
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / amd64)
+        - Linux (amd64)
+        - Linux (arm64)
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: 目标客户端与版本
+      description: 涉及哪一个 Antigravity 组件（桌面版 / Antigravity IDE / agy CLI）及对应版本号？
+      placeholder: 例如：Antigravity IDE 1.x / agy 1.x
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰描述发生了什么异常行为，以及你原本预期的行为是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请给出触发问题的具体命令行、界面操作或配置步骤。
+      placeholder: |
+        1. 启动 ...
+        2. 配置上游 ...
+        3. 点击 / 运行 ...
+        4. 出现错误 ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏诊断输出或日志
+      description: 可附上 `agy-proxy detect --json` 或 `agy-proxy diag` 输出（请先删除或隐藏敏感路径与凭据）。
+      render: text

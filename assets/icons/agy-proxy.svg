@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="agyBg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D2230"/>
+      <stop offset="100%" stop-color="#14171F"/>
+    </linearGradient>
+    <radialGradient id="agyGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(184 64) rotate(130) scale(165)">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="agyBar" x1="86" y1="154" x2="170" y2="154" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#agyBg)"/>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#agyGlow)"/>
+  <rect x="13.5" y="13.5" width="229" height="229" rx="52.5" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="3"/>
+  <path d="M68 190L128 56L188 190" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 148H166" stroke="url(#agyBar)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="192" cy="64" r="11" fill="#2563EB"/>
+  <circle cx="192" cy="64" r="5" fill="#93C5FD"/>
+</svg>

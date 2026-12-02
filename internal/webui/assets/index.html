@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGY-Proxy — Antigravity 定向代理、多开隔离与合规汉化控制台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='none'%3E%3Crect x='12' y='12' width='232' height='232' rx='54' fill='%2314171F'/%3E%3Cpath d='M68 190L128 56L188 190' stroke='%23FFFFFF' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M90 148H166' stroke='%233B82F6' stroke-width='20' stroke-linecap='round'/%3E%3Ccircle cx='192' cy='64' r='11' fill='%232563EB'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #F2F3F6;
+      --surface: #ffffff;
+      --elevated: #eaecef;
+      --surface-alt: #f5f7fa;
+      --border: #d1d5db;
+      --text: #09090b;
+      --muted: #71717a;
+      --primary: #14171f;
+      --primary-hover: #2563eb;
+      --accent: #2563eb;
+      --success: #059669;
+      --success-bg: #e6f7f0;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --radius: 16px;
+      --shadow: 0 10px 30px -4px rgba(10, 10, 15, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 240px;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+    }
+    .brand {
+      padding: 8px 12px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 14px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.3px;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-bottom: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .sidebar-foot {
+      margin-top: auto;
+      padding: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .main {
+      flex: 1;
+      padding: 24px 28px;
+      overflow-y: auto;
+      max-width: 1360px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar h2 { margin: 0; font-size: 22px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .status-pill.err { background: var(--danger-bg); color: var(--danger); }
+    .status-pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { background: var(--success-bg); color: var(--success); border-color: #a7f3d0; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
+    .badge.err { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .kv { font-size: 13px; margin: 5px 0; word-break: break-all; }
+    .kv span.k { color: var(--muted); display: inline-block; min-width: 96px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border: 1px solid;
+    }
+    .alert.warn { background: var(--warn-bg); border-color: #fcd34d; color: #92400e; }
+    .alert.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .alert.ok { background: var(--success-bg); border-color: #a7f3d0; color: #065f46; }
+    .alert.err { background: var(--danger-bg); border-color: #fecaca; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: var(--surface-alt); }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin: 8px 0 0;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 999;
+      max-width: 420px;
+    }
+    @media (max-width: 820px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .sidebar-foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>AGY-Proxy</h1>
+      <p>免改本体定向代理 · 多开 · 汉化</p>
+    </div>
+    <button class="nav-btn active" data-tab="overview">总览与目标探测</button>
+    <button class="nav-btn" data-tab="proxy">免 TUN 代理网关</button>
+    <button class="nav-btn" data-tab="diag">四级安全诊断</button>
+    <button class="nav-btn" data-tab="profiles">多开账号管理</button>
+    <button class="nav-btn" data-tab="integrity">SHA-256 完整性校验</button>
+    <button class="nav-btn" data-tab="i18n">三端合规汉化与边界</button>
+    <button class="nav-btn" data-tab="cli">CLI 中文速查</button>
+    <div class="sidebar-foot">
+      <div>仅监听 127.0.0.1 回环</div>
+      <div style="margin-top:6px;">
+        <button class="btn sm danger" style="width:100%;" onclick="shutdownService()">安全退出服务</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">总览与目标程序探测</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="healthBadge" class="status-pill">正在连接本地控制服务...</span>
+        <button class="btn sm" onclick="refreshAll()">刷新状态</button>
+      </div>
+    </div>
+
+    <div id="tokenPrompt" class="card" style="display:none;">
+      <h3>身份令牌验证</h3>
+      <p style="font-size:13px;color:var(--muted);">未从当前会话 URL 获取到控制 Token，请粘贴终端启动输出的 Token：</p>
+      <div style="display:flex;gap:8px;max-width:520px;">
+        <input id="manualTokenInput" type="password" placeholder="粘贴 X-AGY-Token">
+        <button class="btn primary" onclick="saveManualToken()">验证连接</button>
+      </div>
+    </div>
+
+    <!-- 1. 总览与目标探测 -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="alert info">
+        <strong>合规设计原则：</strong>所有代理路由、一实例一账号多开与界面汉化均严格遵守<strong>免修改软件本体（零写入安装目录）</strong>与<strong>纯透明 TLS 透传</strong>原则；绝不修改 Windows / macOS / Linux 全局系统代理，绝不触发 MITM 解密或伪造协议。
+      </div>
+      <div id="targetsGrid" class="grid"></div>
+    </section>
+
+    <!-- 2. 免 TUN 代理网关 -->
+    <section id="tab-proxy" class="tab-panel">
+      <div class="card">
+        <h3>本地混合代理网关配置 <span id="gwListenTag" class="badge">监听中</span></h3>
+        <div class="form-grid">
+          <div>
+            <label>本地监听地址 (listen_addr)</label>
+            <input id="cfgListenAddr" placeholder="127.0.0.1:17890">
+          </div>
+          <div>
+            <label>上游代理类型 (upstream.type)</label>
+            <select id="cfgUpType">
+              <option value="">未配置（拦截直连，绝不绕过）</option>
+              <option value="http">HTTP / HTTPS CONNECT</option>
+              <option value="socks5">SOCKS5</option>
+            </select>
+          </div>
+          <div>
+            <label>上游主机 (upstream.host)</label>
+            <input id="cfgUpHost" placeholder="127.0.0.1">
+          </div>
+          <div>
+            <label>上游端口 (upstream.port)</label>
+            <input id="cfgUpPort" type="number" min="0" max="65535" placeholder="例如本地代理端口">
+          </div>
+          <div>
+            <label>上游用户名（可选）</label>
+            <input id="cfgUpUser" placeholder="留空表示无认证">
+          </div>
+          <div>
+            <label>上游密码（可选）</label>
+            <input id="cfgUpPass" type="password" placeholder="留空不改动已存密码">
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>直连绕过列表 (bypass_hosts，逗号分隔)</label>
+          <input id="cfgBypassHosts" placeholder="localhost,127.0.0.1,::1">
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="saveProxyConfig()">保存并热更新网关</button>
+          <button class="btn" onclick="loadConfig()">还原当前配置</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>实时流量统计与脱敏连接日志 <button class="btn sm" onclick="loadProxyTelemetry()">刷新流量</button></h3>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));margin-bottom:12px;">
+          <div class="stat-box"><div class="num" id="stActive">0</div><div class="lbl">活跃连接</div></div>
+          <div class="stat-box"><div class="num" id="stTotal">0</div><div class="lbl">累计连接</div></div>
+          <div class="stat-box"><div class="num" id="stSuccess">0</div><div class="lbl">成功隧道</div></div>
+          <div class="stat-box"><div class="num" id="stFailed">0</div><div class="lbl">失败/拦截</div></div>
+          <div class="stat-box"><div class="num" id="stSent">0 B</div><div class="lbl">上行字节</div></div>
+          <div class="stat-box"><div class="num" id="stRecv">0 B</div><div class="lbl">下行字节</div></div>
+        </div>
+        <table>
+          <thead><tr><th>时间</th><th>协议</th><th>目标主机</th><th>状态</th><th>流量 (TX/RX)</th><th>详情</th></tr></thead>
+          <tbody id="proxyLogsBody"><tr><td colspan="6" style="color:var(--muted);">暂无代理日志</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 四级安全诊断 -->
+    <section id="tab-diag" class="tab-panel">
+      <div class="alert info">
+        默认仅执行<strong>本地网关回环检测 + 上游代理握手连通性检测 + 本机候选端口只读扫描</strong>，绝不向官方认证或 API 地址发起高频自动化请求。仅当您手动填入测试探针 URL 时才执行 Level 3 端到端探针。
+      </div>
+      <div class="card">
+        <h3>运行四级安全诊断流水线</h3>
+        <div class="form-grid">
+          <div>
+            <label>可选 Level 3 探针 URL（留空则安全跳过）</label>
+            <input id="diagProbeUrl" placeholder="留空（或本地 Mock 测试地址）">
+          </div>
+          <div>
+            <label>扫描本机候选上游端口</label>
+            <select id="diagScanUpstreams">
+              <option value="true">开启只读扫描（系统代理 + 常用端口）</option>
+              <option value="false">仅测试当前已配置上游</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="runDiagnostics()">立即执行四级诊断</button>
+        </div>
+      </div>
+      <div id="diagResultCard" class="card" style="display:none;">
+        <h3>诊断结果：<span id="diagOverall" class="badge"></span></h3>
+        <table>
+          <thead><tr><th>检查项</th><th>状态</th><th>耗时</th><th>详情</th><th>建议</th></tr></thead>
+          <tbody id="diagChecksBody"></tbody>
+        </table>
+        <h4 style="margin:16px 0 8px;">只读扫描发现的本地候选上游</h4>
+        <div id="diagCandidates"></div>
+      </div>
+    </section>
+
+    <!-- 4. 多开账号管理 -->
+    <section id="tab-profiles" class="tab-panel">
+      <div class="alert warn">
+        <strong>账号风控与技术边界提示：</strong>
+        1. 请仅在各自隔离实例内由本人正常登录合法 Google 账号，避免短时间高频切换账号或让多个高风险账号长期共用高风险出口 IP；<br>
+        2. 主登录态通过 <code>AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1</code> 与独立目录 100% 物理隔离；但<strong>第三方插件 / MCP OAuth（<code>antigravity.plugins:*</code>）</strong>由扩展层独立调用系统凭据管理器，不在此文件开关隔离范围内。
+      </div>
+      <div class="card">
+        <h3>新建一实例一账号隔离 Profile</h3>
+        <div class="form-grid">
+          <div><label>Profile ID（字母/数字/_/-）</label><input id="pfId" placeholder="例如 work-account"></div>
+          <div><label>显示名称</label><input id="pfName" placeholder="例如 工作账号"></div>
+          <div><label>备注标签</label><input id="pfNote" placeholder="用途说明"></div>
+          <div>
+            <label>上游代理模式</label>
+            <select id="pfMode" onchange="toggleCustomUpstreamBox()">
+              <option value="global">跟随全局代理网关 (global)</option>
+              <option value="custom">绑定专属上游代理 (custom)</option>
+            </select>
+          </div>
+        </div>
+        <div id="pfCustomBox" class="form-grid" style="margin-top:10px;display:none;">
+          <div>
+            <label>专属上游类型</label>
+            <select id="pfUpType"><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select>
+          </div>
+          <div><label>专属上游主机</label><input id="pfUpHost" value="127.0.0.1"></div>
+          <div><label>专属上游端口</label><input id="pfUpPort" type="number" placeholder="1-65535"></div>
+          <div><label>用户名（可选）</label><input id="pfUpUser"></div>
+          <div><label>密码（可选）</label><input id="pfUpPass" type="password"></div>
+        </div>
+        <div class="btn-row" style="align-items:center;">
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="pfGit" type="checkbox" style="width:auto;"> 继承宿主 Git/SSH 配置</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="pfI18n" type="checkbox" checked style="width:auto;"> 继承中文汉化</label>
+          <button class="btn primary" onclick="createProfile()">创建隔离 Profile</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>已创建 Profile 列表与一键多开 <button class="btn sm" onclick="loadProfiles()">刷新</button></h3>
+        <table>
+          <thead><tr><th>ID / 名称</th><th>代理模式</th><th>选项</th><th>隔离目录</th><th>多开启动与管理</th></tr></thead>
+          <tbody id="profilesBody"></tbody>
+        </table>
+      </div>
+
+      <div id="editProfileCard" class="card" style="display:none;border:1px solid var(--accent);">
+        <h3>编辑隔离 Profile：<code id="editPfIdLabel"></code></h3>
+        <input id="editPfId" type="hidden">
+        <div class="form-grid">
+          <div><label>显示名称</label><input id="editPfName" placeholder="例如 工作账号"></div>
+          <div><label>备注标签</label><input id="editPfNote" placeholder="用途说明"></div>
+          <div>
+            <label>上游代理模式</label>
+            <select id="editPfMode" onchange="toggleEditCustomUpstreamBox()">
+              <option value="global">跟随全局代理网关 (global)</option>
+              <option value="custom">绑定专属上游代理 (custom)</option>
+            </select>
+          </div>
+        </div>
+        <div id="editPfCustomBox" class="form-grid" style="margin-top:10px;display:none;">
+          <div>
+            <label>专属上游类型</label>
+            <select id="editPfUpType"><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select>
+          </div>
+          <div><label>专属上游主机</label><input id="editPfUpHost" value="127.0.0.1"></div>
+          <div><label>专属上游端口</label><input id="editPfUpPort" type="number" placeholder="1-65535"></div>
+          <div><label>用户名（可选）</label><input id="editPfUpUser"></div>
+          <div><label>新密码（可选）</label><input id="editPfUpPass" type="password" placeholder="留空则保留原密码"></div>
+        </div>
+        <div class="btn-row" style="align-items:center;">
+          <label id="editPfClearPassWrap" style="display:none;align-items:center;gap:6px;margin:0;"><input id="editPfClearPass" type="checkbox" style="width:auto;"> 清空已存密码</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="editPfGit" type="checkbox" style="width:auto;"> 继承宿主 Git/SSH 配置</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="editPfI18n" type="checkbox" style="width:auto;"> 继承中文汉化</label>
+          <button class="btn primary" onclick="saveEditProfile()">保存修改</button>
+          <button class="btn" onclick="cancelEditProfile()">取消</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SHA-256 完整性校验 -->
+    <section id="tab-integrity" class="tab-panel">
+      <div class="card">
+        <h3>软件本体 SHA-256 只读基线校验</h3>
+        <p style="font-size:13px;color:var(--muted);">通过纯只读流式 SHA-256 校验，验证安装目录及核心原生二进制（<code>.exe/.dll/.node/.sys</code>）在使用代理、多开与汉化前后是否保持 100% 零修改。</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="takeSnapshot()">采集基线快照 (baseline.json)</button>
+          <button class="btn" onclick="verifySnapshot()">执行前后一致性校验</button>
+        </div>
+        <div id="integrityResult" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- 6. 三端合规汉化与边界 -->
+    <section id="tab-i18n" class="tab-panel">
+      <div class="card">
+        <h3>三端免修改本体汉化控制</h3>
+        <div class="grid">
+          <div class="card" style="margin:0;">
+            <h3>Antigravity（桌面版）</h3>
+            <p style="font-size:13px;color:var(--muted);">通过本地 127.0.0.1 CDP <code>DevToolsActivePort</code> 向页面注入物理隔离 DOM 翻译引擎（不修改 <code>resources/app.asar</code>）。</p>
+            <div class="form-grid">
+              <div><label>指定 CDP 端口（0 表示自动读取）</label><input id="i18nDeskPort" type="number" value="0"></div>
+              <div><label>可选 Profile ID</label><input id="i18nDeskProfile" placeholder="留空表示宿主默认实例"></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary sm" onclick="applyI18n('antigravity')">启用 CDP 汉化</button>
+              <button class="btn sm" onclick="revertI18n('antigravity')">还原英文</button>
+            </div>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3>Antigravity IDE</h3>
+            <p style="font-size:13px;color:var(--muted);">通过用户级 <code>~/.antigravity-ide/argv.json</code>（<code>locale: zh-cn</code>）与用户级补充语言包生效。</p>
+            <div><label>可选 Profile ID</label><input id="i18nIdeProfile" placeholder="留空表示宿主用户目录"></div>
+            <div class="btn-row">
+              <button class="btn primary sm" onclick="applyI18n('antigravity_ide')">应用 IDE 汉化</button>
+              <button class="btn sm" onclick="revertI18n('antigravity_ide')">撤销还原</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>三端免改本体技术边界矩阵 <button class="btn sm" onclick="loadBoundaries()">刷新</button></h3>
+        <div id="boundariesList"></div>
+      </div>
+    </section>
+
+    <!-- 7. CLI 中文速查 -->
+    <section id="tab-cli" class="tab-panel">
+      <div class="card">
+        <h3>AGY-Proxy CLI 常用命令速查</h3>
+        <pre>agy-proxy detect --json                                  # 探测三端安装、版本与进程树
+agy-proxy integrity snapshot --out baseline.json         # 采集安装目录 SHA-256 基线
+agy-proxy integrity verify --baseline baseline.json      # 验证使用前后软件本体零改动
+agy-proxy config init                                    # 初始化默认零硬编码配置
+agy-proxy config set --upstream-type http --upstream-host 127.0.0.1 --upstream-port &lt;PORT&gt;
+agy-proxy diag --scan-upstreams                          # 只读扫描本地可用上游并诊断
+agy-proxy profile create --id work --name "工作号"       # 创建一实例一账号隔离 Profile
+agy-proxy launch --target antigravity_ide --profile work # 以隔离环境启动指定实例
+agy-proxy run --profile work -- --help                   # 中文引导包装启动 agy CLI
+agy-proxy i18n boundaries                                # 查看三端汉化与账号隔离技术边界</pre>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  let apiToken = '';
+  const hash = window.location.hash || '';
+  const q = new URLSearchParams(window.location.search || '');
+  const hashMatch = hash.match(/token=([^&]+)/);
+  if (hashMatch) {
+    apiToken = decodeURIComponent(hashMatch[1]);
+    try { sessionStorage.setItem('agy_token', apiToken); } catch (_) {}
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } else if (q.get('token')) {
+    apiToken = q.get('token');
+    try { sessionStorage.setItem('agy_token', apiToken); } catch (_) {}
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } else {
+    try { apiToken = sessionStorage.getItem('agy_token') || ''; } catch (_) {}
+  }
+
+  const titles = {
+    overview: '总览与目标程序探测',
+    proxy: '免 TUN 本地代理网关与流量监控',
+    diag: '四级安全诊断流水线',
+    profiles: '多开账号与 Profile 隔离管理',
+    integrity: '软件本体 SHA-256 完整性校验',
+    i18n: '三端合规汉化与技术边界',
+    cli: 'CLI 中文交互速查'
+  };
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('pageTitle').textContent = titles[tab] || tab;
+    });
+  });
+
+  function showToast(msg, isErr) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.background = isErr ? '#991b1b' : '#0f172a';
+    el.style.display = 'block';
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3600);
+  }
+  window.showToast = showToast;
+
+  async function apiFetch(path, opts = {}) {
+    const headers = Object.assign({}, opts.headers || {});
+    if (apiToken) headers['X-AGY-Token'] = apiToken;
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const resp = await fetch(path, Object.assign({}, opts, { headers }));
+    if (resp.status === 401 || resp.status === 403) {
+      document.getElementById('tokenPrompt').style.display = 'block';
+    }
+    const text = await resp.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text }; }
+    if (!resp.ok) {
+      throw new Error(data.error || ('HTTP ' + resp.status));
+    }
+    return data;
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fmtBytes(n) {
+    if (!n) return '0 B';
+    const u = ['B','KB','MB','GB'];
+    let i = 0; let v = Number(n);
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return v.toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
+  }
+
+  window.saveManualToken = function() {
+    apiToken = document.getElementById('manualTokenInput').value.trim();
+    try { sessionStorage.setItem('agy_token', apiToken); } catch (_) {}
+    document.getElementById('tokenPrompt').style.display = 'none';
+    window.refreshAll();
+  };
+
+  window.loadHealth = async function() {
+    const badge = document.getElementById('healthBadge');
+    try {
+      const h = await apiFetch('/api/v1/health');
+      badge.className = 'status-pill';
+      badge.textContent = `网关 ${h.gateway_running ? '运行中 ' + (h.listen_addr || '') : '未启动'} · PID ${h.pid}`;
+      document.getElementById('gwListenTag').textContent = h.listen_addr || '未监听';
+      document.getElementById('tokenPrompt').style.display = 'none';
+    } catch (e) {
+      badge.className = 'status-pill err';
+      badge.textContent = '未认证或断开: ' + e.message;
+    }
+  };
+
+  window.loadTargets = async function() {
+    try {
+      const res = await apiFetch('/api/v1/targets');
+      const grid = document.getElementById('targetsGrid');
+      grid.innerHTML = (res.targets || []).map(t => {
+        const procs = t.processes || [];
+        const tp = t.third_party_artifacts || [];
+        const notes = t.notes || [];
+        return `<div class="card" style="margin:0;">
+          <h3>
+            <span>${esc(t.display_name || t.id)}</span>
+            <span class="badge ${t.installed ? 'ok' : 'warn'}">${t.installed ? (t.running ? '已安装 · 运行中' : '已安装') : '未检测到'}</span>
+          </h3>
+          <div class="kv"><span class="k">目标 ID:</span><code>${esc(t.id)}</code></div>
+          <div class="kv"><span class="k">版本:</span>${esc(t.version || '-')}</div>
+          <div class="kv"><span class="k">可执行文件:</span>${esc(t.executable_path || '-')}</div>
+          <div class="kv"><span class="k">安装目录:</span>${esc(t.install_dir || '-')}</div>
+          <div class="kv"><span class="k">关联进程数:</span>${procs.length}（主 PID: ${(t.main_pids || []).join(', ') || '无'}）</div>
+          ${tp.length ? `<div class="alert warn" style="margin:8px 0;padding:8px 10px;">发现第三方历史残留: ${esc(tp.join(', '))}</div>` : ''}
+          ${notes.length ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">${notes.map(n => '• ' + esc(n)).join('<br>')}</div>` : ''}
+          <div class="btn-row">
+            <button class="btn primary sm" ${t.installed ? '' : 'disabled'} onclick="launchTarget('${esc(t.id)}','')">以代理启动</button>
+          </div>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      showToast('探测目标失败: ' + e.message, true);
+    }
+  };
+
+  window.loadConfig = async function() {
+    try {
+      const cfg = await apiFetch('/api/v1/config');
+      document.getElementById('cfgListenAddr').value = cfg.listen_addr || '';
+      const up = cfg.upstream || {};
+      document.getElementById('cfgUpType').value = up.type || '';
+      document.getElementById('cfgUpHost').value = up.host || '';
+      document.getElementById('cfgUpPort').value = up.port || '';
+      document.getElementById('cfgUpUser').value = up.username || '';
+      const pwEl = document.getElementById('cfgUpPass');
+      pwEl.value = '';
+      pwEl.placeholder = up.password_set ? '已设置密码（留空保持不变）' : '留空表示无认证';
+      pwEl.dataset.passwordSet = up.password_set ? '1' : '0';
+      document.getElementById('cfgBypassHosts').value = (cfg.bypass_hosts || []).join(',');
+    } catch (e) {
+      showToast('加载配置失败: ' + e.message, true);
+    }
+  };
+
+  window.saveProxyConfig = async function() {
+    try {
+      const pwEl = document.getElementById('cfgUpPass');
+      const upType = document.getElementById('cfgUpType').value;
+      const upstream = {
+        type: upType,
+        host: document.getElementById('cfgUpHost').value.trim(),
+        port: Number(document.getElementById('cfgUpPort').value || 0),
+        username: document.getElementById('cfgUpUser').value,
+        password: pwEl.value,
+        password_set: pwEl.value === '' && pwEl.dataset.passwordSet === '1'
+      };
+      const bypass = document.getElementById('cfgBypassHosts').value.split(',').map(s => s.trim()).filter(Boolean);
+      await apiFetch('/api/v1/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          listen_addr: document.getElementById('cfgListenAddr').value.trim(),
+          upstream,
+          bypass_hosts: bypass
+        })
+      });
+      showToast('配置已保存并热更新本地代理网关');
+      await loadConfig();
+      await loadHealth();
+    } catch (e) {
+      showToast('保存配置失败: ' + e.message, true);
+    }
+  };
+
+  window.loadProxyTelemetry = async function() {
+    try {
+      const st = await apiFetch('/api/v1/proxy/stats');
+      document.getElementById('stActive').textContent = st.active_conns || 0;
+      document.getElementById('stTotal').textContent = st.total_conns || 0;
+      document.getElementById('stSuccess').textContent = st.success_conns || 0;
+      document.getElementById('stFailed').textContent = st.failed_conns || 0;
+      document.getElementById('stSent').textContent = fmtBytes(st.bytes_sent);
+      document.getElementById('stRecv').textContent = fmtBytes(st.bytes_recv);
+
+      const lg = await apiFetch('/api/v1/proxy/logs?limit=30');
+      const logs = lg.logs || [];
+      const body = document.getElementById('proxyLogsBody');
+      if (!logs.length) {
+        body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">暂无代理日志</td></tr>';
+        return;
+      }
+      body.innerHTML = logs.map(l => `<tr>
+        <td>${esc(l.timestamp)}</td>
+        <td><code>${esc(l.protocol)}</code></td>
+        <td>${esc(l.target_host)}</td>
+        <td><span class="badge ${l.status === 'success' ? 'ok' : 'err'}">${esc(l.status)}</span></td>
+        <td>${fmtBytes(l.bytes_tx)} / ${fmtBytes(l.bytes_rx)}</td>
+        <td style="color:var(--muted);">${esc(l.error || '-')}</td>
+      </tr>`).join('');
+    } catch (e) {
+      showToast('读取流量状态失败: ' + e.message, true);
+    }
+  };
+
+  window.runDiagnostics = async function() {
+    try {
+      const res = await apiFetch('/api/v1/diag/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          probe_url: document.getElementById('diagProbeUrl').value.trim(),
+          scan_upstreams: document.getElementById('diagScanUpstreams').value === 'true'
+        })
+      });
+      document.getElementById('diagResultCard').style.display = 'block';
+      const ov = document.getElementById('diagOverall');
+      ov.textContent = res.overall_status;
+      ov.className = 'badge ' + (res.overall_status === 'healthy' ? 'ok' : (res.overall_status === 'degraded' ? 'warn' : 'err'));
+      document.getElementById('diagChecksBody').innerHTML = (res.checks || []).map(c => `<tr>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td><span class="badge ${c.status === 'ok' ? 'ok' : (c.status === 'skipped' || c.status === 'degraded' ? 'warn' : 'err')}">${esc(c.status)}</span></td>
+        <td>${c.latency_ms} ms</td>
+        <td>${esc(c.detail)}</td>
+        <td style="color:var(--muted);">${esc(c.suggestion || '-')}</td>
+      </tr>`).join('');
+
+      const cands = res.discovered_upstreams || [];
+      document.getElementById('diagCandidates').innerHTML = cands.length
+        ? cands.map(u => `<span class="badge ${u.reachable ? 'ok' : 'warn'}" style="margin-right:8px;margin-bottom:6px;cursor:pointer;" onclick="useCandidate('${esc(u.type)}','${esc(u.host)}',${u.port})">${esc(u.type)}://${esc(u.host)}:${u.port} (${esc(u.source)} · ${u.reachable ? '可达' : '不可达'})</span>`).join('')
+        : '<span style="color:var(--muted);font-size:13px;">未扫描到开放的候选本地上游端口</span>';
+    } catch (e) {
+      showToast('执行诊断失败: ' + e.message, true);
+    }
+  };
+
+  window.useCandidate = function(type, host, port) {
+    document.getElementById('cfgUpType').value = type;
+    document.getElementById('cfgUpHost').value = host;
+    document.getElementById('cfgUpPort').value = port;
+    document.getElementById('cfgUpUser').value = '';
+    const pwEl = document.getElementById('cfgUpPass');
+    pwEl.value = '';
+    pwEl.dataset.passwordSet = '0';
+    pwEl.placeholder = '留空表示无认证';
+    document.querySelector('[data-tab="proxy"]').click();
+    showToast(`已填入候选上游 ${type}://${host}:${port}，请点击保存并热更新`);
+  };
+
+  window.toggleCustomUpstreamBox = function() {
+    document.getElementById('pfCustomBox').style.display = document.getElementById('pfMode').value === 'custom' ? 'grid' : 'none';
+  };
+
+  window.toggleEditCustomUpstreamBox = function() {
+    document.getElementById('editPfCustomBox').style.display = document.getElementById('editPfMode').value === 'custom' ? 'grid' : 'none';
+  };
+
+  window._profilesCache = {};
+
+  window.loadProfiles = async function() {
+    try {
+      const res = await apiFetch('/api/v1/profiles');
+      const list = res.profiles || [];
+      window._profilesCache = {};
+      list.forEach(p => { window._profilesCache[p.id] = p; });
+      const tbody = document.getElementById('profilesBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">暂无多开 Profile，请在上方创建。</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(p => {
+        const upDesc = p.upstream_mode === 'custom' && p.custom_upstream
+          ? `专属: ${esc(p.custom_upstream.type)}://${esc(p.custom_upstream.host)}:${p.custom_upstream.port}` + (p.listen_addr ? ` (本地监听 ${esc(p.listen_addr)})` : '')
+          : '跟随全局网关';
+        return `<tr>
+          <td><strong>${esc(p.id)}</strong><br><span style="color:var(--muted);">${esc(p.name)}</span>${p.note ? `<br><small>${esc(p.note)}</small>` : ''}</td>
+          <td>${upDesc}</td>
+          <td>Git/SSH: ${p.inherit_git_ssh ? '继承' : '隔离'}<br>汉化: ${p.localization_enabled ? '开启' : '关闭'}</td>
+          <td><code>${esc(p.root_dir || '-')}</code></td>
+          <td>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn primary sm" onclick="launchTarget('antigravity_ide','${esc(p.id)}')">开 IDE</button>
+              <button class="btn sm" onclick="launchTarget('antigravity','${esc(p.id)}')">开桌面版</button>
+              <button class="btn sm" onclick="launchTarget('agy','${esc(p.id)}')">开 CLI</button>
+              <button class="btn sm" onclick="openEditProfile('${esc(p.id)}')">编辑</button>
+              <button class="btn danger sm" onclick="deleteProfile('${esc(p.id)}')">删除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      showToast('加载 Profile 失败: ' + e.message, true);
+    }
+  };
+
+  window.openEditProfile = function(id) {
+    const p = window._profilesCache[id];
+    if (!p) {
+      showToast('未找到账号档案: ' + id, true);
+      return;
+    }
+    document.getElementById('editPfId').value = p.id;
+    document.getElementById('editPfIdLabel').textContent = p.id;
+    document.getElementById('editPfName').value = p.name || '';
+    document.getElementById('editPfNote').value = p.note || '';
+    const mode = p.upstream_mode === 'custom' ? 'custom' : 'global';
+    document.getElementById('editPfMode').value = mode;
+    const cu = p.custom_upstream || {};
+    document.getElementById('editPfUpType').value = (cu.type || 'http').toLowerCase() === 'socks5' ? 'socks5' : 'http';
+    document.getElementById('editPfUpHost').value = cu.host || '127.0.0.1';
+    document.getElementById('editPfUpPort').value = cu.port || '';
+    document.getElementById('editPfUpUser').value = cu.username || '';
+    document.getElementById('editPfUpPass').value = '';
+    document.getElementById('editPfClearPass').checked = false;
+    const hasPass = !!(cu && cu.password_set);
+    document.getElementById('editPfClearPassWrap').style.display = hasPass ? 'inline-flex' : 'none';
+    document.getElementById('editPfUpPass').placeholder = hasPass ? '已设密码，留空保持' : '代理密码（可选）';
+    document.getElementById('editPfGit').checked = !!p.inherit_git_ssh;
+    document.getElementById('editPfI18n').checked = !!p.localization_enabled;
+    toggleEditCustomUpstreamBox();
+    const card = document.getElementById('editProfileCard');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window.cancelEditProfile = function() {
+    document.getElementById('editProfileCard').style.display = 'none';
+    document.getElementById('editPfUpPass').value = '';
+  };
+
+  window.saveEditProfile = async function() {
+    try {
+      const id = document.getElementById('editPfId').value.trim();
+      const orig = window._profilesCache[id] || {};
+      const origCu = orig.custom_upstream || {};
+      const mode = document.getElementById('editPfMode').value;
+      const body = {
+        id: id,
+        name: document.getElementById('editPfName').value.trim(),
+        note: document.getElementById('editPfNote').value.trim(),
+        upstream_mode: mode,
+        inherit_git_ssh: document.getElementById('editPfGit').checked,
+        localization_enabled: document.getElementById('editPfI18n').checked
+      };
+      if (mode === 'custom') {
+        const nextType = document.getElementById('editPfUpType').value;
+        const nextHost = document.getElementById('editPfUpHost').value.trim();
+        const nextPort = Number(document.getElementById('editPfUpPort').value || 0);
+        const nextUser = document.getElementById('editPfUpUser').value.trim();
+        const nextPass = document.getElementById('editPfUpPass').value;
+        const clearPass = document.getElementById('editPfClearPass').checked;
+        const sameEndpoint =
+          (origCu.type || '').toLowerCase() === nextType.toLowerCase() &&
+          (origCu.host || '').toLowerCase() === nextHost.toLowerCase() &&
+          Number(origCu.port || 0) === nextPort;
+        body.custom_upstream = {
+          type: nextType,
+          host: nextHost,
+          port: nextPort,
+          username: nextUser
+        };
+        if (nextPass) {
+          body.custom_upstream.password = nextPass;
+        } else if (!clearPass && sameEndpoint && origCu.password_set) {
+          body.custom_upstream.password_set = true;
+        } else {
+          body.custom_upstream.password_set = false;
+        }
+      }
+      await apiFetch('/api/v1/profiles/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(body) });
+      showToast('已更新 Profile: ' + id);
+      cancelEditProfile();
+      await loadProfiles();
+    } catch (e) {
+      showToast('更新 Profile 失败: ' + e.message, true);
+    }
+  };
+
+  window.createProfile = async function() {
+    try {
+      const mode = document.getElementById('pfMode').value;
+      const body = {
+        id: document.getElementById('pfId').value.trim(),
+        name: document.getElementById('pfName').value.trim(),
+        note: document.getElementById('pfNote').value.trim(),
+        upstream_mode: mode,
+        inherit_git_ssh: document.getElementById('pfGit').checked,
+        localization_enabled: document.getElementById('pfI18n').checked
+      };
+      if (mode === 'custom') {
+        body.custom_upstream = {
+          type: document.getElementById('pfUpType').value,
+          host: document.getElementById('pfUpHost').value.trim(),
+          port: Number(document.getElementById('pfUpPort').value || 0),
+          username: document.getElementById('pfUpUser').value,
+          password: document.getElementById('pfUpPass').value
+        };
+      }
+      await apiFetch('/api/v1/profiles', { method: 'POST', body: JSON.stringify(body) });
+      showToast('隔离 Profile 创建成功');
+      document.getElementById('pfId').value = '';
+      document.getElementById('pfName').value = '';
+      document.getElementById('pfNote').value = '';
+      await loadProfiles();
+    } catch (e) {
+      showToast('创建 Profile 失败: ' + e.message, true);
+    }
+  };
+
+  window.deleteProfile = async function(id) {
+    if (!window.confirm('确定删除隔离 Profile "' + id + '" 及其独立沙盒配置吗？若仍有运行中实例请先停止。')) {
+      return;
+    }
+    try {
+      await apiFetch('/api/v1/profiles/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (document.getElementById('editPfId').value === id) {
+        cancelEditProfile();
+      }
+      showToast('已删除 Profile: ' + id);
+      await loadProfiles();
+    } catch (e) {
+      showToast('删除 Profile 失败: ' + e.message, true);
+    }
+  };
+
+  window.launchTarget = async function(targetId, profileId) {
+    try {
+      const res = await apiFetch('/api/v1/launch', {
+        method: 'POST',
+        body: JSON.stringify({ target_id: targetId, profile_id: profileId })
+      });
+      showToast(`已启动 ${res.target_id} (PID: ${res.pid})，走代理 ${res.proxy_addr}`);
+      await loadTargets();
+      await loadProfiles();
+    } catch (e) {
+      showToast('启动失败: ' + e.message, true);
+    }
+  };
+
+  window.takeSnapshot = async function() {
+    try {
+      const res = await apiFetch('/api/v1/integrity/snapshot', { method: 'POST', body: '{}' });
+      const rows = (res.snapshots || []).map(s => `<li><strong>${esc(s.target_id)}</strong>: ${s.file_count} 个文件（核心二进制 ${s.core_binary_count} 个），目录 <code>${esc(s.root_dir)}</code></li>`).join('');
+      document.getElementById('integrityResult').innerHTML = `<div class="alert ok">基线已采集 (${esc(res.captured_at)})：<ul>${rows}</ul></div>`;
+    } catch (e) {
+      showToast('采集基线失败: ' + e.message, true);
+    }
+  };
+
+  window.verifySnapshot = async function() {
+    try {
+      const res = await apiFetch('/api/v1/integrity/verify', { method: 'POST', body: '{}' });
+      const cls = res.all_intact ? 'ok' : (res.all_core_intact ? 'warn' : 'err');
+      const items = (res.reports || []).map(r => `<li><strong>${esc(r.target_id)}</strong>: 安装目录完整=${r.intact_install_dir}，核心二进制完整=${r.intact_core_binaries}，修改=${(r.modified||[]).length}，新增=${(r.added||[]).length}，删除=${(r.removed||[]).length}</li>`).join('');
+      document.getElementById('integrityResult').innerHTML = `<div class="alert ${cls}">校验完成：全目录完整=${res.all_intact}，核心二进制完整=${res.all_core_intact}<ul>${items}</ul></div>`;
+    } catch (e) {
+      showToast('校验基线失败: ' + e.message, true);
+    }
+  };
+
+  window.applyI18n = async function(targetId) {
+    try {
+      const payload = { target_id: targetId };
+      if (targetId === 'antigravity') {
+        payload.cdp_port = Number(document.getElementById('i18nDeskPort').value || 0);
+        payload.profile_id = document.getElementById('i18nDeskProfile').value.trim();
+      } else {
+        payload.profile_id = document.getElementById('i18nIdeProfile').value.trim();
+      }
+      const res = await apiFetch('/api/v1/i18n/apply', { method: 'POST', body: JSON.stringify(payload) });
+      showToast(res.detail || '汉化操作已完成');
+    } catch (e) {
+      showToast('汉化失败: ' + e.message, true);
+    }
+  };
+
+  window.revertI18n = async function(targetId) {
+    try {
+      const payload = { target_id: targetId };
+      if (targetId === 'antigravity') {
+        payload.cdp_port = Number(document.getElementById('i18nDeskPort').value || 0);
+        payload.profile_id = document.getElementById('i18nDeskProfile').value.trim();
+      } else {
+        payload.profile_id = document.getElementById('i18nIdeProfile').value.trim();
+      }
+      const res = await apiFetch('/api/v1/i18n/revert', { method: 'POST', body: JSON.stringify(payload) });
+      showToast(res.detail || '已还原汉化');
+    } catch (e) {
+      showToast('还原失败: ' + e.message, true);
+    }
+  };
+
+  window.loadBoundaries = async function() {
+    try {
+      const res = await apiFetch('/api/v1/i18n/boundaries');
+      document.getElementById('boundariesList').innerHTML = (res.targets || []).map(b => `<div class="card" style="margin-bottom:10px;background:var(--surface-alt);">
+        <h3><span>${esc(b.target_id)}</span><span class="badge">${esc(b.modification_level)}</span></h3>
+        <div class="kv"><span class="k">实现机制:</span>${esc(b.mechanism)}</div>
+        <div class="kv"><span class="k">已覆盖范围:</span>${(b.supported_scope || []).map(esc).join('；')}</div>
+        <div class="kv"><span class="k">技术边界:</span>${(b.unsupported_scope || []).map(esc).join('；')}</div>
+        <div class="kv"><span class="k">技术依据:</span>${esc(b.technical_basis)}</div>
+      </div>`).join('');
+    } catch (e) {
+      showToast('加载边界说明失败: ' + e.message, true);
+    }
+  };
+
+  window.shutdownService = async function() {
+    try {
+      await apiFetch('/api/v1/shutdown', { method: 'POST', body: '{}' });
+      showToast('服务正在优雅关闭...');
+      document.getElementById('healthBadge').className = 'status-pill warn';
+      document.getElementById('healthBadge').textContent = '服务已关闭';
+    } catch (e) {
+      showToast('关闭失败: ' + e.message, true);
+    }
+  };
+
+  window.refreshAll = async function() {
+    await loadHealth();
+    if (document.getElementById('tokenPrompt').style.display === 'none') {
+      await Promise.all([loadTargets(), loadConfig(), loadProxyTelemetry(), loadProfiles(), loadBoundaries()]);
+    }
+  };
+
+  window.refreshAll();
+})();
+</script>
+</body>
+</html>

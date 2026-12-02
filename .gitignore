@@ -1,0 +1,29 @@
+# Go build artifacts & binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+agy-proxy
+
+# Logs & runtime state
+*.log
+runtime.json
+baseline.json
+DevToolsActivePort
+devtoolsactiveport
+
+# User configuration & isolated account profiles
+config.json
+profiles.json
+profiles/
+backups/
+webui-edge/
+
+# IDE & OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
